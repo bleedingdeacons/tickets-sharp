@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 6.9
 Stable tag: 0.6.6
 Build date: 2026/12/05 22:01:05
-Requires PHP: 8.4
+Requires PHP: 8.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 

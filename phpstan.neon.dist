@@ -11,11 +11,12 @@ includes:
 
 parameters:
     level: 8
-    # Analyse across the supported range — 8.4 is the floor, 8.5 the ceiling
-    # CI also runs.
+    # Analyse as PHP 8.6, the declared floor and the one PHP CI runs. Without
+    # a pin PHPStan analyses using whatever PHP runs it, so a developer and
+    # CI disagree.
     phpVersion:
-        min: 80400
-        max: 80500
+        min: 80600
+        max: 80600
     # PHPDoc informs types but does not prove conditions. Values here arrive
     # from post meta, order meta, $_POST and Event Tickets' loosely typed
     # arrays, none of which an annotation can guarantee.

@@ -5,7 +5,7 @@
  * Description:       Sell Event Tickets tickets through WooCommerce. Each ticket is a WooCommerce product paid through the normal cart and checkout, with attendees, shared capacity, attendee information fields, QR check-in and refund/cancel sync.
  * Version:           0.6.6
  * Requires at least: 6.9
- * Requires PHP:      8.4
+ * Requires PHP:      8.6
  * Requires Plugins:  event-tickets, woocommerce
  * GitHub Plugin URI: https://github.com/bleedingdeacons/tickets-sharp
  * GitHub Branch:     main
