@@ -6,7 +6,7 @@
 ![PHPStan](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbleedingdeacons%2Ftickets-sharp%2Fmain%2Fphpstan.neon.dist&query=%24.parameters.level&label=PHPStan&prefix=level%20&color=brightgreen)
 ![PHPCS](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbleedingdeacons%2Ftickets-sharp%2Fmain%2F.phpcs.xml.dist&query=%2Fruleset%2Frule%5B1%5D%2F%40ref&label=PHPCS&color=brightgreen)
 ![Version](https://img.shields.io/badge/version-0.6.6-blue)
-![PHP](https://img.shields.io/badge/php-8.4%2B-777bb4)
+![PHP](https://img.shields.io/badge/php-8.6%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-GPL--2.0--or--later-green)
 
 **Sell [Event Tickets](https://wordpress.org/plugins/event-tickets/) tickets through WooCommerce.**
@@ -53,7 +53,7 @@ gateway, coupon or tax setup the shop already has.
 
 ## Requirements
 
-- WordPress 6.9+, PHP 8.4+
+- WordPress 6.9+, PHP 8.6+
 - Event Tickets (tested with 5.31) and WooCommerce (9.0+)
 - The Events Calendar is optional (Event Tickets sells tickets on any post type) but expected.
 
@@ -133,7 +133,7 @@ with the site's own PHP, which has zip, OpenSSL and xdebug.
   - The same stub files are PHPStan's `scanFiles`.
 - **Coverage:** `composer test -- --coverage` (xdebug or pcov). CI uploads Clover to Coveralls.
 - **Standards:** PSR-12 via PHPCS; PHPStan level 8, no baseline.
-- **CI:** the suite's standard workflow, from Scrutiny's. It gates on PHP 8.4 and 8.5: composer
+- **CI:** the suite's standard workflow, from Scrutiny's. It gates on PHP 8.6: composer
   validate and audit, Semgrep, PHP lint, the production build, PHPStan, Pest with coverage and
   PHPCS. A merge to `main` raises the version and publishes `tickets-sharp-production-<v>.zip` as
   a GitHub Release. A weekly Semgrep full scan gates on critical and high findings.
