@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       Tickets Sharp
  * Description:       Sell Event Tickets tickets through WooCommerce. Each ticket is a WooCommerce product paid through the normal cart and checkout, with attendees, shared capacity, attendee information fields, QR check-in and refund/cancel sync.
- * Version:           0.6.6
+ * Version:           0.7.0
  * Requires at least: 6.9
  * Requires PHP:      8.6
  * Requires Plugins:  event-tickets, woocommerce
