@@ -3,8 +3,8 @@ Contributors: thebleedingdeacons
 Tags: event tickets, woocommerce, events, tickets, attendees
 Requires at least: 6.9
 Tested up to: 6.9
-Stable tag: 0.7.0
-Build date: 2026/12/05 23:27:46
+Stable tag: 0.8.0
+Build date: 2026/12/16 06:07:36
 Requires PHP: 8.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
