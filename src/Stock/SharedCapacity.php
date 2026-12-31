@@ -36,17 +36,38 @@ class SharedCapacity
         return $eventId > 0 && $this->eventTickets->globalStock($eventId)->is_enabled();
     }
 
+    /** The seats an event's tickets share, or -1 when they share none or are unlimited. */
+    public function capacity(int $eventId): int
+    {
+        return $this->isEnabled($eventId) ? max(-1, $this->eventTickets->eventCapacity($eventId)) : -1;
+    }
+
+    /**
+     * A ticket's own limit, or -1 when it has none: no limit was set, or it
+     * draws on the event's shared seats without one of its own.
+     */
+    public function ownCapacity(int $productId, int $eventId): int
+    {
+        $mode = get_post_meta($productId, Tribe__Tickets__Global_Stock::TICKET_STOCK_MODE, true);
+        if (
+            get_post_meta($productId, '_manage_stock', true) !== 'yes'
+            || ($mode === Tribe__Tickets__Global_Stock::GLOBAL_STOCK_MODE && $this->capacity($eventId) >= 0)
+        ) {
+            return -1;
+        }
+
+        $capacity = get_post_meta($productId, $this->eventTickets->capacityKey(), true);
+
+        return is_numeric($capacity) ? max(-1, (int) $capacity) : -1;
+    }
+
     /**
      * @param list<int> $ticketIds Every ticket of the event.
      * @return int Seats left, or -1 when the event has no shared capacity.
      */
     public function remaining(int $eventId, array $ticketIds): int
     {
-        if (! $this->isEnabled($eventId)) {
-            return -1;
-        }
-
-        $capacity = $this->eventTickets->eventCapacity($eventId);
+        $capacity = $this->capacity($eventId);
         if ($capacity < 0) {
             return -1;
         }

@@ -22,7 +22,8 @@ if (! defined('ABSPATH')) {
  * Attendees are created at checkout, before payment, so that a pending order
  * holds its seats (Event Tickets counts attendees, not sales); their status
  * follows the order from then on ({@see StatusSync}). Tickets are only e-mailed
- * once the order is paid.
+ * once the order is paid. At checkout, {@see SeatGuard} makes sure the seats
+ * are still there first.
  *
  * Idempotent: the order is marked once its attendees exist, and every entry
  * point — the classic checkout, the block checkout's Store API, and any status
@@ -37,6 +38,7 @@ class AttendeeGenerator
         private readonly AttendeeStore $store,
         private readonly TicketProducts $products,
         private readonly Shop $shop,
+        private readonly SeatGuard $seats,
     ) {
     }
 
@@ -50,22 +52,24 @@ class AttendeeGenerator
      * @param mixed $orderId
      * @param mixed $postedData
      * @param mixed $order
+     * @throws \Exception When the tickets went to somebody else first.
      */
     public function onCheckout($orderId, $postedData = null, $order = null): void
     {
         $order = $order instanceof WC_Order ? $order : $this->shop->order(is_numeric($orderId) ? (int) $orderId : 0);
         if ($order instanceof WC_Order) {
-            $this->generate($order);
+            $this->seats->claim($order, fn (): array => $this->generate($order));
         }
     }
 
     /**
      * @param mixed $order
+     * @throws \Exception When the tickets went to somebody else first.
      */
     public function onStoreApi($order): void
     {
         if ($order instanceof WC_Order) {
-            $this->generate($order);
+            $this->seats->claim($order, fn (): array => $this->generate($order));
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TicketsSharp\Integration;
 
+use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use WC_Cart;
 use WC_Order;
 use WC_Product;
@@ -91,6 +92,19 @@ class Shop
         if (function_exists('wc_add_notice')) {
             wc_add_notice($message, $type);
         }
+    }
+
+    /**
+     * An error that stops a checkout before payment and is shown to the buyer.
+     *
+     * The block checkout needs its own kind: any other reaches the buyer as a
+     * server error. With 409 it also refreshes the basket it is showing.
+     */
+    public function checkoutError(string $message): \Exception
+    {
+        return class_exists(RouteException::class)
+            ? new RouteException('tsharp_ticket_unavailable', $message, 409)
+            : new \Exception($message);
     }
 
     public function currency(): string

@@ -200,6 +200,56 @@ class AttendeeStore
     }
 
     /**
+     * Who has these tickets now, read straight from the database.
+     *
+     * The other lookups go through WordPress's caches, which within a request
+     * do not see what another request has just written.
+     *
+     * @param list<int> $productIds
+     * @return list<array{product: int, order: int, status: string, created: int}>
+     */
+    public function currentSeats(array $productIds): array
+    {
+        global $wpdb;
+
+        if ($productIds === []) {
+            return [];
+        }
+
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT product.meta_value AS product, MAX(sale.meta_value) AS sale, MAX(status.meta_value) AS status, p.post_date_gmt AS created
+                FROM {$wpdb->postmeta} product
+                INNER JOIN {$wpdb->posts} p ON p.ID = product.post_id
+                LEFT JOIN {$wpdb->postmeta} sale ON sale.post_id = p.ID AND sale.meta_key = %s
+                LEFT JOIN {$wpdb->postmeta} status ON status.post_id = p.ID AND status.meta_key = %s
+                WHERE product.meta_key = %s
+                AND product.meta_value IN (" . implode(', ', array_fill(0, count($productIds), '%s')) . ")
+                AND p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft')
+                GROUP BY p.ID, product.meta_value, p.post_date_gmt",
+                Keys::ATTENDEE_ORDER,
+                Keys::ATTENDEE_STATUS,
+                Keys::ATTENDEE_PRODUCT,
+                ...[...array_map('strval', $productIds), Keys::ATTENDEE_POST_TYPE]
+            ),
+            ARRAY_A
+        );
+
+        $seats = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $created = strtotime($row['created'] . ' UTC');
+            $seats[] = [
+                'product' => (int) $row['product'],
+                'order' => (int) $row['sale'],
+                'status' => (string) $row['status'],
+                'created' => $created === false ? time() : $created,
+            ];
+        }
+
+        return $seats;
+    }
+
+    /**
      * @return list<WP_Post>
      */
     private function query(string $key, int $value): array
