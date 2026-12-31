@@ -47,6 +47,14 @@ it('copies a paid status to the attendees and sends the tickets', function (): v
         ->and(get_post_meta(83, Keys::ATTENDEE_STATUS, true))->toBe('completed');
 });
 
+it('creates no attendees for an order that was cancelled before it had any', function (string $status): void {
+    $this->generator->shouldReceive('generate')->never();
+    $this->store->shouldReceive('byOrder')->with(900)->andReturn([]);
+    Actions\expectDone('tickets_sharp/attendees_changed')->never();
+
+    $this->sync->onStatusChanged(900, 'pending', $status, Make::order(900, ['status' => $status]));
+})->with(['cancelled', 'failed', 'refunded']);
+
 it('voids every attendee, refunded or not, when the order is cancelled', function (): void {
     $this->mailer->shouldReceive('sendForOrder')->never();
 

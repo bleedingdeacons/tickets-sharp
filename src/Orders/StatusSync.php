@@ -55,8 +55,11 @@ class StatusSync
             return;
         }
 
-        // An order created in the admin never passed through checkout.
-        $this->generator->generate($order);
+        // An order created in the admin never passed through checkout. One that
+        // was refused or given up has nobody to make attendees for.
+        if (! $this->statuses->isVoid($to)) {
+            $this->generator->generate($order);
+        }
         $this->apply($order, Settings::stripPrefix($to));
     }
 

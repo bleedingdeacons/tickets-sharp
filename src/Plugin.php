@@ -32,12 +32,14 @@ use TicketsSharp\Integration\Shop;
 use TicketsSharp\Integration\StatusManager;
 use TicketsSharp\Orders\AttendeeGenerator;
 use TicketsSharp\Orders\Mailer;
+use TicketsSharp\Orders\SeatGuard;
 use TicketsSharp\Orders\StatusMap;
 use TicketsSharp\Orders\StatusSync;
 use TicketsSharp\Stock\SharedCapacity;
 use TicketsSharp\Stock\StockSync;
 use TicketsSharp\Support\Keys;
 use TicketsSharp\Support\Settings;
+use TicketsSharp\Support\SiteLock;
 
 if (! defined('ABSPATH')) {
     exit;
@@ -144,14 +146,16 @@ final class Plugin
         (new Currency($shop, $eventTickets))->replace();
 
         $shared = new SharedCapacity($eventTickets, $ledger);
-        $generator = new AttendeeGenerator($store, $products, $shop);
+        $availability = new Availability($provider, $products, $shared, $shop);
+        $seats = new SeatGuard($store, $statuses, $products, $provider, $shared, $availability, new SiteLock(), $shop);
+        $generator = new AttendeeGenerator($store, $products, $shop, $seats);
         $mailer = new Mailer($provider, $statuses);
         $details = new DetailsPage($shop, $urls);
 
         add_action('init', [$store, 'registerPostType']);
 
         $products->register();
-        (new Availability($provider, $products, $shared, $shop))->register();
+        $availability->register();
         (new StockSync($provider, $ledger, $shared, $eventTickets))->register();
         $generator->register();
         (new StatusSync($store, $generator, $statuses, $mailer, $shop))->register();

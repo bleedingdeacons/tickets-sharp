@@ -9,6 +9,7 @@ use TicketsSharp\Attendees\FieldSet;
 use TicketsSharp\Commerce\TicketProducts;
 use TicketsSharp\Integration\Shop;
 use TicketsSharp\Orders\AttendeeGenerator;
+use TicketsSharp\Orders\SeatGuard;
 use TicketsSharp\Support\Keys;
 use TicketsSharp\Tests\Support\Make;
 
@@ -24,7 +25,12 @@ beforeEach(function (): void {
         return 700 + count($this->created);
     })->byDefault();
 
-    $this->generator = new AttendeeGenerator($this->store, $this->products, $this->shop);
+    $this->seats = Mockery::mock(SeatGuard::class);
+    $this->seats->shouldReceive('claim')->andReturnUsing(static function (WC_Order $order, callable $create): void {
+        $create();
+    })->byDefault();
+
+    $this->generator = new AttendeeGenerator($this->store, $this->products, $this->shop, $this->seats);
 });
 
 it('hooks both checkouts', function (): void {
@@ -107,6 +113,15 @@ it('generates from either checkout entry point', function (): void {
     $this->generator->onCheckout(1, [], Make::order(902));
 
     expect(array_column($this->created, 'order_id'))->toBe([900, 901]);
+});
+
+it('creates nobody when either checkout is told the seats are gone', function (): void {
+    $this->seats->shouldReceive('claim')->twice()->andThrow(new Exception('Sold out'));
+    $order = Make::order(900, [], [Make::item(1, 5, 1)]);
+
+    expect(fn () => $this->generator->onCheckout(900, [], $order))->toThrow(Exception::class, 'Sold out')
+        ->and(fn () => $this->generator->onStoreApi($order))->toThrow(Exception::class, 'Sold out')
+        ->and($this->created)->toBe([]);
 });
 
 it('ignores a checkout whose order cannot be found', function (): void {

@@ -90,6 +90,11 @@ adds to it.
 If Event Tickets renames the status manager's members, the plugin stands down with an admin notice
 rather than half-working.
 
+**The last ticket.** The cart is checked before the order exists, so two people could pass that check
+together. `Orders\SeatGuard` checks once more as the order is placed, counting seats straight from the
+database and creating the order's attendees under a lock (`GET_LOCK()`), one order at a time. The order
+that comes second is cancelled and its buyer told, before any payment is taken.
+
 **Stock.** WooCommerce is told, in "view" context only, that ticket products do not manage stock,
 so it never holds, reduces or restores it. Availability is Event Tickets' own: capacity minus the
 attendees who hold a seat. `Stock\StockSync` mirrors that into `_stock` and the event's global

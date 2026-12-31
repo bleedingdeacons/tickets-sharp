@@ -45,6 +45,25 @@ it('reports -1 without shared capacity', function (): void {
         ->and($this->shared->isEnabled(0))->toBeFalse();
 });
 
+it('knows a ticket\'s own limit from the event\'s', function (bool $enabled, string $manage, mixed $capacity, array $expected): void {
+    $this->globalStock->shouldReceive('is_enabled')->andReturn($enabled);
+    $this->eventTickets->shouldReceive('eventCapacity')->andReturn(20);
+    $this->eventTickets->shouldReceive('capacityKey')->andReturn('_tribe_ticket_capacity');
+    foreach ([5, 6, 7] as $id) {
+        WpState::$postMeta[$id]['_manage_stock'] = $manage;
+        WpState::$postMeta[$id]['_tribe_ticket_capacity'] = $capacity;
+    }
+
+    // In turn: global, capped, own.
+    expect(array_map(fn (int $id): int => $this->shared->ownCapacity($id, 10), [5, 6, 7]))->toBe($expected);
+})->with([
+    'shared seats'      => [true, 'yes', '8', [-1, 8, 8]],
+    'no shared seats'   => [false, 'yes', '8', [8, 8, 8]],
+    'unlimited'         => [true, 'no', '8', [-1, -1, -1]],
+    'marked unlimited'  => [true, 'yes', '-1', [-1, -1, -1]],
+    'no capacity given' => [true, 'yes', '', [-1, -1, -1]],
+]);
+
 it('reports -1 for an unlimited event', function (): void {
     $this->globalStock->shouldReceive('is_enabled')->andReturn(true);
     $this->eventTickets->shouldReceive('eventCapacity')->andReturn(-1);

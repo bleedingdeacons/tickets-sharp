@@ -401,6 +401,19 @@ namespace {
              * @param int    $is_customer_note
              * @param bool   $added_by_user
              */
+            /**
+             * @param string $new_status
+             * @param string $note
+             * @param bool   $manual
+             */
+            public function update_status($new_status, $note = '', $manual = false): bool
+            {
+                $this->props['status'] = $new_status;
+                $this->notes[] = $note;
+
+                return true;
+            }
+
             public function add_order_note($note, $is_customer_note = 0, $added_by_user = false): int
             {
                 $this->notes[] = $note;
@@ -624,6 +637,29 @@ namespace {
         function is_checkout(): bool
         {
             return false;
+        }
+    }
+}
+
+namespace Automattic\WooCommerce\StoreApi\Exceptions {
+    if (! class_exists(RouteException::class)) {
+        class RouteException extends \Exception
+        {
+            /**
+             * @param string               $error_code
+             * @param string               $message
+             * @param int                  $http_status_code
+             * @param array<string, mixed> $additional_data
+             */
+            public function __construct(public $error_code, $message, $http_status_code = 400, $additional_data = [])
+            {
+                parent::__construct($message, $http_status_code);
+            }
+
+            public function getErrorCode(): string
+            {
+                return $this->error_code;
+            }
         }
     }
 }
