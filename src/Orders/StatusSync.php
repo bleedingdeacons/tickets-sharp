@@ -10,6 +10,7 @@ use TicketsSharp\Support\Keys;
 use TicketsSharp\Support\Settings;
 use WC_Order;
 use WC_Order_Item_Product;
+use WP_Post;
 
 if (! defined('ABSPATH')) {
     exit;
@@ -110,19 +111,14 @@ class StatusSync
 
         $events = [];
 
-        foreach ($order->get_items('line_item') as $item) {
-            if (! $item instanceof WC_Order_Item_Product) {
-                continue;
-            }
-
-            $itemId = (int) $item->get_id();
+        foreach ($this->attendeesByLine($order) as $itemId => $attendees) {
             $refunded = abs((int) $order->get_qty_refunded_for_item($itemId));
             if ($refunded === 0) {
                 continue;
             }
 
             $rows = [];
-            foreach ($this->store->byOrderItem($itemId) as $attendee) {
+            foreach ($attendees as $attendee) {
                 $rows[] = [
                     'id' => $attendee->ID,
                     'checkedIn' => $this->store->isCheckedIn($attendee->ID),
@@ -141,5 +137,46 @@ class StatusSync
         if ($events !== []) {
             do_action('tickets_sharp/attendees_changed', array_values($events));
         }
+    }
+
+    /**
+     * The order's attendees, under the order line each was bought on.
+     *
+     * When a buyer retries a failed payment, WooCommerce deletes the order's
+     * lines and adds the same ones again with new IDs, but the attendees stay.
+     * Those whose line is gone are given, in the order they were bought, to
+     * the lines for the same ticket, up to the quantity of each.
+     *
+     * @return array<int, list<WP_Post>> Order item ID => its attendees.
+     */
+    private function attendeesByLine(WC_Order $order): array
+    {
+        $lines = [];
+        $byLine = [];
+        foreach ($order->get_items('line_item') as $item) {
+            if ($item instanceof WC_Order_Item_Product) {
+                $lines[(int) $item->get_id()] = $item;
+                $byLine[(int) $item->get_id()] = [];
+            }
+        }
+
+        $unplaced = [];
+        foreach ($this->store->byOrder($order->get_id()) as $attendee) {
+            $itemId = $this->store->metaInt($attendee->ID, Keys::ATTENDEE_ORDER_ITEM);
+            if (isset($byLine[$itemId])) {
+                $byLine[$itemId][] = $attendee;
+            } else {
+                $unplaced[$this->store->metaInt($attendee->ID, Keys::ATTENDEE_PRODUCT)][] = $attendee;
+            }
+        }
+
+        foreach ($lines as $itemId => $item) {
+            $productId = $item->get_product_id();
+            $room = max(0, (int) $item->get_quantity() - count($byLine[$itemId]));
+            $byLine[$itemId] = array_merge($byLine[$itemId], array_slice($unplaced[$productId] ?? [], 0, $room));
+            $unplaced[$productId] = array_slice($unplaced[$productId] ?? [], $room);
+        }
+
+        return $byLine;
     }
 }

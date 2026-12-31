@@ -133,14 +133,6 @@ class AttendeeStore
         return $this->query(Keys::ATTENDEE_EVENT, $eventId);
     }
 
-    /**
-     * @return list<WP_Post>
-     */
-    public function byOrderItem(int $itemId): array
-    {
-        return $this->query(Keys::ATTENDEE_ORDER_ITEM, $itemId);
-    }
-
     public function get(int $attendeeId): ?WP_Post
     {
         $post = get_post($attendeeId);
