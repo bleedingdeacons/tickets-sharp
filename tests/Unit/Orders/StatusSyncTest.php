@@ -88,7 +88,6 @@ it('looks the order up when WooCommerce does not pass it', function (): void {
 it('marks refunded seats on a partial refund, sparing those checked in', function (): void {
     $order = Make::order(900, ['qty_refunded' => [1 => -2]], [Make::item(1, 5, 3), Make::item(2, 5, 1), new WC_Order_Item()]);
     $this->shop->shouldReceive('order')->with(900)->andReturn($order);
-    $this->store->shouldReceive('byOrderItem')->with(1)->andReturn([$this->a, $this->b, $this->c]);
     Actions\expectDone('tickets_sharp/attendee_refunded')->once()->with(81, 900);
     Actions\expectDone('tickets_sharp/attendees_changed')->once()->with([10]);
 
@@ -96,6 +95,52 @@ it('marks refunded seats on a partial refund, sparing those checked in', functio
 
     expect(get_post_meta(81, Keys::ATTENDEE_STATUS, true))->toBe('refunded')
         ->and(get_post_meta(83, Keys::ATTENDEE_STATUS, true))->toBe('pending');
+});
+
+it('refunds the right seats after a retried payment gave the order new lines', function (int $refundedItem, array $expected): void {
+    // Bought as lines 1 (two of ticket 5), 2 (one more of ticket 5) and 3 (one of ticket 6), now 21, 22 and 23.
+    $attendees = [];
+    foreach ([91 => [1, 5], 92 => [1, 5], 93 => [2, 5], 94 => [3, 6]] as $id => [$item, $product]) {
+        $attendees[] = TestPost::attendee($id, [
+            Keys::ATTENDEE_STATUS => 'completed',
+            Keys::ATTENDEE_EVENT => 10,
+            Keys::ATTENDEE_ORDER_ITEM => $item,
+            Keys::ATTENDEE_PRODUCT => $product,
+        ]);
+    }
+    $order = Make::order(
+        900,
+        ['status' => 'completed', 'qty_refunded' => [$refundedItem => -1]],
+        [Make::item(21, 5, 2), Make::item(22, 5, 1), Make::item(23, 6, 1)]
+    );
+    $this->shop->shouldReceive('order')->with(900)->andReturn($order);
+    $this->store->shouldReceive('byOrder')->with(900)->andReturn($attendees);
+    Actions\expectDone('tickets_sharp/attendees_changed')->once()->with([10]);
+
+    $this->sync->onRefunded(900, 55);
+
+    $refunded = array_values(array_filter(
+        [91, 92, 93, 94],
+        static fn (int $id): bool => get_post_meta($id, Keys::ATTENDEE_STATUS, true) === 'refunded'
+    ));
+    expect($refunded)->toBe($expected);
+})->with([
+    'one of a line of two' => [21, [92]],
+    'the second line for the same ticket' => [22, [93]],
+    'another ticket' => [23, [94]],
+]);
+
+it('gives a line no more attendees than were bought on it', function (): void {
+    $kept = TestPost::attendee(91, [Keys::ATTENDEE_STATUS => 'completed', Keys::ATTENDEE_ORDER_ITEM => 21, Keys::ATTENDEE_PRODUCT => 5]);
+    $removedLine = TestPost::attendee(92, [Keys::ATTENDEE_STATUS => 'completed', Keys::ATTENDEE_ORDER_ITEM => 1, Keys::ATTENDEE_PRODUCT => 5]);
+    $order = Make::order(900, ['qty_refunded' => [21 => -1]], [Make::item(21, 5, 1)]);
+    $this->shop->shouldReceive('order')->with(900)->andReturn($order);
+    $this->store->shouldReceive('byOrder')->with(900)->andReturn([$kept, $removedLine]);
+
+    $this->sync->onRefunded(900, 55);
+
+    expect(get_post_meta(91, Keys::ATTENDEE_STATUS, true))->toBe('refunded')
+        ->and(get_post_meta(92, Keys::ATTENDEE_STATUS, true))->toBe('completed');
 });
 
 it('ignores a refund for an order it cannot find', function (): void {

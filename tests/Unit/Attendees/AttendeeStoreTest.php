@@ -80,7 +80,6 @@ it('queries attendees by meta', function (string $method, string $key): void {
     ['byOrder', Keys::ATTENDEE_ORDER],
     ['byTicket', Keys::ATTENDEE_PRODUCT],
     ['byEvent', Keys::ATTENDEE_EVENT],
-    ['byOrderItem', Keys::ATTENDEE_ORDER_ITEM],
 ]);
 
 it('does not query for ID 0', function (): void {
