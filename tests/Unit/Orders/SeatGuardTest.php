@@ -17,7 +17,7 @@ use TicketsSharp\Support\SiteLock;
 use TicketsSharp\Tests\Support\Make;
 
 /** A row as AttendeeStore::currentSeats() returns it. */
-function seat(int $product, int $order, string $status = 'pending', int $age = 0): array
+function heldSeat(int $product, int $order, string $status = 'pending', int $age = 0): array
 {
     return ['product' => $product, 'order' => $order, 'status' => $status, 'created' => time() - $age];
 }
@@ -60,7 +60,7 @@ beforeEach(function (): void {
 
 it('creates the attendees while it holds the lock', function (): void {
     $this->lock->shouldReceive('acquire')->once()->globally()->ordered()->andReturn(true);
-    $this->store->shouldReceive('currentSeats')->once()->globally()->ordered()->with([5])->andReturn([seat(5, 800)]);
+    $this->store->shouldReceive('currentSeats')->once()->globally()->ordered()->with([5])->andReturn([heldSeat(5, 800)]);
     $create = Mockery::mock();
     $create->shouldReceive('run')->once()->globally()->ordered();
     $this->lock->shouldReceive('release')->once()->globally()->ordered();
@@ -72,7 +72,7 @@ it('creates the attendees while it holds the lock', function (): void {
 });
 
 it('refuses and cancels the order that came second', function (): void {
-    $this->store->shouldReceive('currentSeats')->andReturn([seat(5, 800), seat(5, 801, 'processing')]);
+    $this->store->shouldReceive('currentSeats')->andReturn([heldSeat(5, 800), heldSeat(5, 801, 'processing')]);
     $order = Make::order(900, [], [Make::item(1, 5, 1)]);
     // Cancelled before the next order is let in, so its seats are not counted against that one.
     $this->lock->shouldReceive('release')->once()->andReturnUsing(function () use ($order): void {
@@ -85,7 +85,7 @@ it('refuses and cancels the order that came second', function (): void {
 });
 
 it('counts one basket line for line, and says how many are left', function (): void {
-    $this->store->shouldReceive('currentSeats')->andReturn([seat(5, 800)]);
+    $this->store->shouldReceive('currentSeats')->andReturn([heldSeat(5, 800)]);
     $order = Make::order(900, [], [Make::item(1, 5, 1), Make::item(2, 5, 1)]);
 
     expect(fn () => $this->guard->claim($order, $this->create))->toThrow(Exception::class, 'only 1 of "Ticket 5"');
@@ -93,11 +93,11 @@ it('counts one basket line for line, and says how many are left', function (): v
 
 it('does not count the order\'s own seats, or ones given up', function (): void {
     $this->store->shouldReceive('currentSeats')->andReturn([
-        seat(5, 900),
-        seat(5, 900),
-        seat(5, 801, 'cancelled'),
-        seat(5, 802, 'failed'),
-        seat(5, 803, 'pending', 7 * DAY_IN_SECONDS),
+        heldSeat(5, 900),
+        heldSeat(5, 900),
+        heldSeat(5, 801, 'cancelled'),
+        heldSeat(5, 802, 'failed'),
+        heldSeat(5, 803, 'pending', 7 * DAY_IN_SECONDS),
     ]);
 
     $this->guard->claim(Make::order(900, [], [Make::item(1, 5, 2)]), $this->create);
@@ -109,7 +109,7 @@ it('counts seats shared between an event\'s tickets', function (int $capacity, b
     $this->shared->shouldReceive('isShared')->andReturn(true);
     $this->shared->shouldReceive('capacity')->with(10)->andReturn($capacity);
     $this->shared->shouldReceive('ownCapacity')->andReturn(-1);
-    $this->store->shouldReceive('currentSeats')->once()->with([5, 6])->andReturn([seat(6, 800), seat(5, 801)]);
+    $this->store->shouldReceive('currentSeats')->once()->with([5, 6])->andReturn([heldSeat(6, 800), heldSeat(5, 801)]);
     $order = Make::order(900, [], [Make::item(1, 5, 1), Make::item(2, 6, 1)]);
     $claim = fn () => $this->guard->claim($order, $this->create);
 
@@ -120,7 +120,7 @@ it('counts seats shared between an event\'s tickets', function (int $capacity, b
 
 it('sells any number of an unlimited ticket', function (): void {
     $this->shared->shouldReceive('ownCapacity')->andReturn(-1);
-    $this->store->shouldReceive('currentSeats')->andReturn([seat(5, 800)]);
+    $this->store->shouldReceive('currentSeats')->andReturn([heldSeat(5, 800)]);
 
     $this->guard->claim(Make::order(900, [], [Make::item(1, 5, 500)]), $this->create);
 
@@ -148,7 +148,7 @@ it('refuses when its turn never comes, and releases nothing', function (): void 
 it('still checks the seats when the database has no locks to give', function (): void {
     $this->lock->shouldReceive('acquire')->andReturn(null);
     $this->lock->shouldReceive('release')->never();
-    $this->store->shouldReceive('currentSeats')->andReturn([seat(5, 800), seat(5, 801)]);
+    $this->store->shouldReceive('currentSeats')->andReturn([heldSeat(5, 800), heldSeat(5, 801)]);
 
     expect(fn () => $this->guard->claim(Make::order(900, [], [Make::item(1, 5, 1)]), $this->create))->toThrow(Exception::class);
 });
